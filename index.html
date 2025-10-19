@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Momentum + Buidlpad — Day 10 Quiz</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  .fade { transition: all .35s ease-in-out; opacity: 0; transform: translateY(6px); }
+  .fade.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-50 to-purple-50 flex items-center justify-center p-6">
+
+<!-- Wrapper -->
+<div id="app" class="w-full max-w-3xl">
+
+  <!-- Start Card -->
+  <div id="startCard" class="bg-white rounded-2xl shadow-lg p-8 text-center fade show">
+    <h1 class="text-3xl font-extrabold text-purple-700 mb-2">Momentum + Buidlpad</h1>
+    <p class="text-gray-600 mb-6">Day 10 — 10 Quick Questions<br><span class="text-sm text-gray-500">Test your knowledge about the $MMT sale & content program</span></p>
+    <div class="flex items-center justify-center gap-4">
+      <button id="startBtn" class="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">Start Quiz</button>
+      <button id="rulesBtn" class="px-5 py-2 border rounded-lg text-purple-600 hover:bg-purple-50 transition">Rules</button>
+    </div>
+    <p class="mt-6 text-sm text-gray-500">Timer: 12s per question • Click answer to proceed • Restart anytime</p>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl p-6 max-w-lg w-full shadow-xl">
+      <h3 class="text-xl font-semibold text-gray-800 mb-3">Quiz Rules</h3>
+      <ul class="list-disc pl-5 text-gray-600 space-y-2">
+        <li>Each question has 12 seconds.</li>
+        <li>Correct answer gives +1 point. No negative marking.</li>
+        <li>Buttons show correct/incorrect colors after selection.</li>
+        <li>Final screen shows score and correct answers list.</li>
+      </ul>
+      <div class="mt-4 text-right">
+        <button onclick="toggleRules(false)" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quiz Card -->
+  <div id="quizCard" class="hidden bg-white rounded-2xl shadow-lg p-6 fade">
+    <div class="flex justify-between items-center mb-4">
+      <div>
+        <div id="progress" class="text-sm text-gray-500">Question <span id="currentNum">1</span> / 10</div>
+        <h2 id="qText" class="text-lg font-semibold text-gray-800 mt-1">—</h2>
+      </div>
+      <div class="text-right">
+        <div id="timer" class="text-sm font-bold text-red-600">12s</div>
+        <div id="scoreText" class="text-sm text-gray-500">Score: 0</div>
+      </div>
+    </div>
+
+    <div id="options" class="grid gap-3">
+      <!-- option buttons injected here -->
+    </div>
+
+    <div class="mt-5 flex justify-between items-center">
+      <div id="hint" class="text-sm text-gray-500">Click an option or wait for timer.</div>
+      <div class="flex gap-2">
+        <button id="prevBtn" class="px-3 py-2 bg-gray-100 rounded-lg text-gray-700 hover:bg-gray-200 hidden">Prev</button>
+        <button id="skipBtn" class="px-3 py-2 bg-yellow-100 rounded-lg text-yellow-800 hover:bg-yellow-200">Skip</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result Card -->
+  <div id="resultCard" class="hidden bg-white rounded-2xl shadow-lg p-6 fade">
+    <h2 class="text-2xl font-bold text-purple-700 mb-2">Quiz Complete!</h2>
+    <p class="text-gray-600 mb-4">You scored <span id="finalScore" class="font-semibold text-gray-800">0</span> / 10</p>
+
+    <div id="answersList" class="space-y-3 max-h-60 overflow-auto mb-4 p-2">
+      <!-- list of questions + correct answers -->
+    </div>
+
+    <div class="flex gap-3 justify-center">
+      <button id="retryBtn" class="px-5 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">Restart</button>
+      <button id="shareBtn" class="px-5 py-2 border rounded-lg text-purple-600 hover:bg-purple-50">Copy Results</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* --- Quiz Data (10 Questions) --- */
+/* Answers indexes correspond to options array (0-based) */
+const quiz = [
+  { q: "Momentum Finance किस category का DeFi project है?", options: ["Lending Protocol","ve(3,3) DEX","GameFi Project","NFT Marketplace"], answer: 1 },
+  { q: "Buidlpad पर चल रहे $MMT sale का उद्देश्य क्या है?", options: ["Marketing growth","Token Distribution to Community","NFT Mint","DAO Voting"], answer: 1 },
+  { q: "$MMT token sale की duration कितनी है?", options: ["3 days","5 days","7 days","10 days"], answer: 2 },
+  { q: "Momentum Finance की ecosystem किस blockchain पर build है?", options: ["Ethereum","Solana","Sui","Avalanche"], answer: 2 },
+  { q: "Content Creator को reward के लिए क्या करना होगा?", options: ["KYC + Post content tagging @MMTFinance & @Buidlpad","सिर्फ Telegram join करना","सिर्फ sale में invest करना","Referral link share करना"], answer: 0 },
+  { q: "Momentum Finance का main focus किस पर है?", options: ["BTCFi (Bitcoin DeFi Ecosystem)","NFT Trading","Meme Coins","AI Tokens"], answer: 0 },
+  { q: "$MMT token की total supply का major हिस्सा किसके लिए है?", options: ["Team Allocation","Community & Liquidity Incentives","Airdrop Campaign","Investors"], answer: 1 },
+  { q: "Community Offering में minimum contribution कितना है?", options: ["$10","$20","$50","$100"], answer: 2 },
+  { q: "Momentum Finance का motto क्या है?", options: ["Build, Earn, Repeat","Empower BTCFi","Trade Smarter, Earn Stronger","Connect DeFi Globally"], answer: 1 },
+  { q: "Content Creator के लिए entries कहाँ submit करनी हैं?", options: ["X/Twitter Post Tagging","Momentum Website Form","Discord Form","Email Submission"], answer: 0 }
+];
+
+let current = 0;
+let score = 0;
+let timeLeft = 12;
+let timerId = null;
+
+/* --- Elements --- */
+const startCard = document.getElementById('startCard');
+const quizCard = document.getElementById('quizCard');
+const resultCard = document.getElementById('resultCard');
+const rulesModal = document.getElementById('rulesModal');
+
+const startBtn = document.getElementById('startBtn');
+const rulesBtn = document.getElementById('rulesBtn');
+const qText = document.getElementById('qText');
+const optionsDiv = document.getElementById('options');
+const timerEl = document.getElementById('timer');
+const scoreText = document.getElementById('scoreText');
+const currentNum = document.getElementById('currentNum');
+const progress = document.getElementById('progress');
+const hint = document.getElementById('hint');
+const skipBtn = document.getElementById('skipBtn');
+const prevBtn = document.getElementById('prevBtn');
+
+const finalScore = document.getElementById('finalScore');
+const answersList = document.getElementById('answersList');
+const retryBtn = document.getElementById('retryBtn');
+const shareBtn = document.getElementById('shareBtn');
+
+/* --- Start / Rules --- */
+startBtn.addEventListener('click', () => {
+  startCard.classList.add('hidden');
+  quizCard.classList.remove('hidden');
+  quizCard.classList.add('show');
+  current = 0; score = 0;
+  loadQuestion();
+});
+rulesBtn.addEventListener('click', () => toggleRules(true));
+function toggleRules(show){ rulesModal.classList.toggle('hidden', !show); }
+
+/* --- Load Question --- */
+function loadQuestion() {
+  clearInterval(timerId);
+  timeLeft = 12;
+  const item = quiz[current];
+  qText.innerText = `${current+1}. ${item.q}`;
+  currentNum.innerText = current+1;
+  scoreText.innerText = `Score: ${score}`;
+  timerEl.innerText = `${timeLeft}s`;
+  optionsDiv.innerHTML = '';
+
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'text-left px-4 py-3 bg-purple-50 border rounded-lg hover:bg-purple-100 transition';
+    btn.innerText = opt;
+    btn.onclick = () => selectAnswer(i, btn);
+    optionsDiv.appendChild(btn);
+  });
+
+  // prev/skip logic
+  prevBtn.classList.toggle('hidden', current === 0);
+  // Start countdown
+  timerId = setInterval(() => {
+    timeLeft--;
+    timerEl.innerText = `${timeLeft}s`;
+    if (timeLeft <= 0) {
+      clearInterval(timerId);
+      revealCorrect(null); // timed out, move on
+    }
+  }, 1000);
+}
+
+/* --- Answer Selection --- */
+function selectAnswer(selectedIndex, btnEl) {
+  clearInterval(timerId);
+  const correctIndex = quiz[current].answer;
+  // Disable all buttons and show colors
+  const btns = optionsDiv.querySelectorAll('button');
+  btns.forEach((b, idx) => {
+    b.disabled = true;
+    if (idx === correctIndex) {
+      b.classList.add('bg-green-500', 'text-white', 'border-green-600');
+    }
+    if (idx === selectedIndex && idx !== correctIndex) {
+      b.classList.add('bg-red-500', 'text-white', 'border-red-600');
+    }
+  });
+
+  if (selectedIndex === correctIndex) score++;
+  // small delay then next question
+  setTimeout(() => {
+    current++;
+    if (current >= quiz.length) return showResult();
+    loadQuestion();
+  }, 900);
+}
+
+/* --- When time runs out or skip clicked --- */
+function revealCorrect(userSelected) {
+  const correctIndex = quiz[current].answer;
+  const btns = optionsDiv.querySelectorAll('button');
+  btns.forEach((b, idx) => {
+    b.disabled = true;
+    if (idx === correctIndex) b.classList.add('bg-green-500', 'text-white', 'border-green-600');
+  });
+  // move on after short delay
+  setTimeout(() => {
+    current++;
+    if (current >= quiz.length) return showResult();
+    loadQuestion();
+  }, 900);
+}
+
+skipBtn.addEventListener('click', () => {
+  clearInterval(timerId);
+  revealCorrect(null);
+});
+prevBtn.addEventListener('click', () => {
+  if (current > 0) {
+    current--;
+    loadQuestion();
+  }
+});
+
+/* --- Show Result --- */
+function showResult() {
+  clearInterval(timerId);
+  quizCard.classList.add('hidden');
+  resultCard.classList.remove('hidden');
+  resultCard.classList.add('show');
+  finalScore.innerText = `${score}`;
+  answersList.innerHTML = '';
+
+  quiz.forEach((item, idx) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'p-3 rounded-lg bg-gray-50 border';
+    wrap.innerHTML = `<div class="text-sm font-medium text-gray-800">${idx+1}. ${item.q}</div>
+      <div class="text-sm text-gray-600 mt-1">Answer: <span class="font-semibold text-green-700">${item.options[item.answer]}</span></div>`;
+    answersList.appendChild(wrap);
+  });
+}
+
+/* --- Restart / Share --- */
+retryBtn.addEventListener('click', () => location.reload());
+shareBtn.addEventListener('click', () => {
+  const text = `I scored ${score}/10 on the Momentum + Buidlpad Day 10 quiz! Test your knowledge: (GitHub link) #MMT #Buidlpad`;
+  navigator.clipboard?.writeText(text).then(() => {
+    alert('Result copied to clipboard — paste it on X/Twitter to share!');
+  }, () => {
+    alert('Could not copy automatically. Please select and copy manually.');
+  });
+});
+</script>
+
+</body>
+</html>
